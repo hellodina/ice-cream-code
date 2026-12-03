@@ -1,5 +1,7 @@
 # Ice Cream Code: The Frozen Kingdom
 
+**[Play it here →](https://hellodina.github.io/ice-cream-code/)** It runs in any browser, on phones too.
+
 Sorcerer Frostbyte froze every scoop of ice cream in the kingdom of Confectionaria. You're an apprentice at the Ice Cream Academy, and the only magic that still works is code.
 
 The Frozen Kingdom is a browser game that teaches the basics of programming to middle and high school students. Players snap together blocks to build a spell, then watch their apprentice carry it out one step at a time. Every block is real JavaScript, and a panel beside the blocks shows the code they just wrote.
@@ -24,7 +26,7 @@ Each region teaches one concept. A local character explains it, and the puzzle c
 
 ## Play it
 
-Open `index.html` in any modern browser. There's nothing to install and no build step. It works on phones, tablets and laptops.
+Play the live version at **https://hellodina.github.io/ice-cream-code/**, or open `index.html` in any modern browser. There's nothing to install and no build step. It works on phones, tablets and laptops.
 
 To run it from a local server instead:
 
