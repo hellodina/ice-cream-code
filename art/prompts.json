@@ -145,6 +145,14 @@
       "prompt": "A small chunky padlock carved from pale blue ice with a frosting-pink keyhole and a dusting of snow on top."
     },
     {
+      "id": "ui-story",
+      "file": "assets/ui-story.jpg",
+      "style": "icon",
+      "aspect": "1:1",
+      "size": 256,
+      "prompt": "A rolled parchment storybook scroll tied with a pink ribbon, with a tiny ice cream cone wax seal and a few musical sparkles drifting out."
+    },
+    {
       "id": "ui-hint",
       "file": "assets/ui-hint.jpg",
       "style": "icon",

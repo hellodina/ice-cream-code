@@ -171,6 +171,13 @@ button:focus-visible { outline: 3px solid var(--ice); outline-offset: 2px; }
 .play.stop { background: var(--ink); box-shadow: 0 5px 0 #20152b; }
 .minis { display: flex; gap: 6px; }
 .minis .round { width: 40px; height: 40px; font-size: 18px; }
+.minis { align-items: flex-start; }
+.mini { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.mini > span { font-size: 11px; font-weight: 700; color: var(--ink); opacity: .75; }
+.speed { display: flex; height: 40px; border-radius: 999px; background: #fff; box-shadow: 0 3px 0 rgba(59,42,74,.15); padding: 3px; gap: 2px; }
+.speed button { width: 34px; border-radius: 999px; display: grid; place-items: center; opacity: .45; transition: background .15s, opacity .15s; }
+.speed button.on { background: var(--berry-soft, #ffd6e4); opacity: 1; }
+.speed .ic { width: 24px; height: 24px; }
 
 .drawer {
   position: absolute; z-index: 6; right: max(12px, env(safe-area-inset-right)); top: 70px; width: min(360px, calc(100% - 24px));
@@ -289,6 +296,14 @@ button:focus-visible { outline: 3px solid var(--ice); outline-offset: 2px; }
   .playlbl { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* Story captions while a voice line plays */
+#caption { position: fixed; z-index: 60; left: 50%; top: max(12px, env(safe-area-inset-top)); transform: translateX(-50%); width: min(560px, calc(100vw - 24px));
+  display: flex; gap: 10px; align-items: center; background: rgba(255,247,236,.96); border-radius: 18px; padding: 8px 12px; box-shadow: 0 6px 18px rgba(59,42,74,.22); animation: drop .3s ease; }
+#caption p { margin: 0; flex: 1; font-size: 14px; line-height: 1.35; color: var(--ink); }
+#caption .capface { width: 44px; height: 44px; flex: none; border-radius: 50%; overflow: hidden; display: grid; place-items: center; font-size: 26px; }
+#caption .capface img { width: 100%; height: 100%; object-fit: cover; }
+#caption button { flex: none; width: 28px; height: 28px; border-radius: 50%; background: #fff; color: var(--ink); font-weight: 800; }
 </style>
 <script type="importmap">
 { "imports": {
@@ -384,7 +399,7 @@ const ICON = {
 };
 // Every picture in the UI comes from assets/<id>.jpg (made by tools/gen-art.mjs); the emoji is only a fallback.
 const ICONS = {
-  'ui-map': '🗺️', 'ui-lock': '🔒', 'ui-hint': '💡', 'ui-code': '📖', 'ui-sound-on': '🔊', 'ui-sound-off': '🔇', 'ui-reset': '↺',
+  'ui-map': '🗺️', 'ui-lock': '🔒', 'ui-story': '📜', 'ui-hint': '💡', 'ui-code': '📖', 'ui-sound-on': '🔊', 'ui-sound-off': '🔇', 'ui-reset': '↺',
   'ui-slow': '🐢', 'ui-fast': '🐇', 'ui-trash': '🗑️', 'ui-star': '⭐', 'ui-bonk': '💥', 'ui-blocks': '🧩',
   'blk-pick': '🧺', 'blk-melt': '🔥', 'blk-repeat': '🔁', 'blk-if': '🧊', 'blk-thaw': '🪄',
   'item-berry': '🍓', 'item-crystal': '💎', 'item-mint': '🌿', 'item-scoop': '🍨', 'item-sundae': '🍦', 'item-flag': '🚩', 'item-ice': '🧊',
@@ -447,6 +462,39 @@ async function loadArt() {
 const portraitHtml = (who, cls = 'portrait') => art.portraits[who]
   ? `<div class="${cls}" style="background:transparent"><img src="${art.portraits[who]}" alt=""></div>`
   : `<div class="${cls}">${PORTRAIT_FALLBACK[who] || '🍦'}</div>`;
+
+/* =====================================================================
+   Story narration: assets/voice/<id>.mp3, made by tools/gen-voice.mjs.
+   Missing clips are skipped quietly, so the game works without them.
+   ===================================================================== */
+const voice = new Audio(); voice.preload = 'auto';
+let lines = {}, narrQueue = [], narrToken = 0;
+fetch('art/narration.json').then(r => r.json()).then(j => { for (const l of j.lines) lines[l.id] = l; }).catch(() => {});
+const VOICE_WHO = { vanilla: 'vanilla', gnome: 'gnome', bat: 'bat', yeti: 'yeti', frostbyte: 'frostbyte', narrator: null };
+function narrate(ids) {
+  stopNarration();
+  if (muted) return;
+  narrQueue = [...ids]; const token = ++narrToken;
+  const next = () => {
+    if (token !== narrToken) return;
+    const id = narrQueue.shift();
+    if (!id) return hideCaption();
+    voice.src = `assets/voice/${id}.mp3`;
+    voice.onended = () => setTimeout(next, 350);
+    voice.onerror = () => next();
+    voice.play().then(() => showCaption(id)).catch(() => next());
+  };
+  next();
+}
+function stopNarration() { narrToken++; narrQueue = []; voice.onended = voice.onerror = null; try { voice.pause(); } catch (e) {} hideCaption(); }
+function showCaption(id) {
+  const l = lines[id]; hideCaption(); if (!l) return;
+  const who = VOICE_WHO[l.voice];
+  document.body.insertAdjacentHTML('beforeend', `<div id="caption" role="status">${who ? portraitHtml(who, 'capface') : ''}<p>${esc(l.text)}</p><button aria-label="Stop the story">✕</button></div>`);
+  $('#caption button').onclick = stopNarration;
+}
+function hideCaption() { document.getElementById('caption')?.remove(); }
+const introLines = L => L.id === 'spire' ? ['intro-spire', 'intro-spire-tip'] : ['intro-' + L.id];
 
 /* =====================================================================
    Sound: tiny WebAudio blips, started on first tap
@@ -723,6 +771,7 @@ function makeWall(kind, x, y) {
    ===================================================================== */
 const tweens = [];
 let fast = false;
+try { fast = localStorage.getItem('fk-fast') === '1'; } catch (e) {}
 const speed = () => fast ? .45 : 1;
 function tween(ms, fn, ease = t => t) {
   return new Promise(res => tweens.push({ t0: performance.now(), ms: ms * speed(), fn, ease, res }));
@@ -1110,6 +1159,7 @@ function showMap() {
 const logoHtml = () => IMG.logo ? `<img class="logoimg" src="${IMG.logo}" alt="Ice Cream Code: The Frozen Kingdom">` : '<h1>Ice Cream Code</h1><div>The Frozen Kingdom</div>';
 function toggleMute() {
   muted = !muted; try { localStorage.setItem('fk-muted', muted ? '1' : '0'); } catch (e) {}
+  if (muted) stopNarration();
   $('#mute').innerHTML = ic(muted ? 'ui-sound-off' : 'ui-sound-on'); if (!muted) sfx.tap();
 }
 function goLevel(i) { fadeTo(() => openLevel(i, true)); }
@@ -1125,13 +1175,15 @@ function openLevel(i, intro) {
     <div class="hud tl"><button class="round" id="home" aria-label="Back to the kingdom map" title="Kingdom map">${ic('ui-map')}</button></div>
     <div class="hud tc"><div class="goalbubble" id="goal" role="status"></div></div>
     <div class="hud tr">
+      <button class="round" id="story" aria-label="Hear the mission again" title="Hear the mission">${ic('ui-story')}</button>
       <button class="round" id="hint" aria-label="Show a hint" title="Hint">${ic('ui-hint')}</button>
       <button class="round" id="codeBtn" aria-label="Show the JavaScript" title="See the code">${ic('ui-code')}</button>
       <button class="round" id="mute" aria-label="Sound on or off" title="Sound">${ic(muted ? 'ui-sound-off' : 'ui-sound-on')}</button>
     </div>`);
-  $('#home').onclick = () => { stopFlag = true; sfx.tap(); fadeTo(showMap); };
+  $('#home').onclick = () => { stopFlag = true; stopNarration(); sfx.tap(); fadeTo(showMap); };
   $('#mute').onclick = toggleMute;
   $('#hint').onclick = () => toast('ui-hint', L.hint, 7000);
+  $('#story').onclick = () => { sfx.tap(); narrate(introLines(L)); };
   $('#codeBtn').onclick = toggleCode;
   tray.hidden = false;
   renderTray();
@@ -1190,6 +1242,7 @@ function showIntro() {
     <div class="learn">You'll learn <b>${esc(L.concept)}</b> <code>${esc(L.code)}</code></div>
     <div class="say">${ic('ui-blocks')} Up to ${budget}</div>
     <button class="go" data-act="go">${ICON.play}<span>Let's go</span></button>`, { go: closeCard });
+  narrate(introLines(L));
 }
 
 /* =====================================================================
@@ -1242,9 +1295,11 @@ function renderTray() {
       <button class="play ${running ? 'stop' : ''} ${!empty && !running && !ranSinceEdit ? 'nudge' : ''}" id="run" aria-label="${running ? 'Stop' : 'Play the spell'}">${running ? ICON.stop : ICON.play}</button>
       <div class="playlbl">${running ? 'Stop' : 'Play'}</div>
       <div class="minis">
-        <button class="round" id="reset" title="Put everything back" aria-label="Put everything back" ${running ? 'disabled' : ''}>${ic('ui-reset')}</button>
-        <button class="round" id="speed" title="Speed" aria-label="Speed">${ic(fast ? 'ui-fast' : 'ui-slow')}</button>
-        <button class="round" id="clear" title="Clear the spell" aria-label="Clear the spell" ${running ? 'disabled' : ''}>${ic('ui-trash')}</button>
+        <label class="mini"><button class="round" id="reset" aria-label="Put the apprentice back at the start" ${running ? 'disabled' : ''}>${ic('ui-reset')}</button><span>Restart</span></label>
+        <div class="mini"><div class="speed" role="group" aria-label="Spell speed">
+          <button id="slow" class="${fast ? '' : 'on'}" aria-pressed="${!fast}" aria-label="Slow">${ic('ui-slow')}</button><button id="fast" class="${fast ? 'on' : ''}" aria-pressed="${fast}" aria-label="Fast">${ic('ui-fast')}</button>
+        </div><span>${fast ? 'Fast' : 'Slow'}</span></div>
+        <label class="mini"><button class="round" id="clear" aria-label="Clear the spell" ${running ? 'disabled' : ''}>${ic('ui-trash')}</button><span>Clear</span></label>
       </div>
     </div>`;
   tray.querySelectorAll('[data-add]').forEach(b => b.onclick = () => addBlock(b.dataset.add));
@@ -1253,7 +1308,9 @@ function renderTray() {
   tray.querySelectorAll('[data-inc]').forEach(b => b.onclick = e => { e.stopPropagation(); if (running) return; const n = findNode(+b.dataset.inc); n.n = Math.max(1, Math.min(12, n.n + +b.dataset.d)); edited(); sfx.tap(); renderTray(); });
   $('#run').onclick = () => running ? (stopFlag = true) : run();
   $('#reset').onclick = () => { if (running) return; world = freshWorld(); buildBoard(false); drawGoal(); };
-  $('#speed').onclick = e => { fast = !fast; e.currentTarget.innerHTML = ic(fast ? 'ui-fast' : 'ui-slow'); };
+  const setSpeed = f => { if (fast === f) return; fast = f; sfx.tap(); try { localStorage.setItem('fk-fast', f ? '1' : '0'); } catch (e) {} renderTray(); };
+  $('#slow').onclick = () => setSpeed(false);
+  $('#fast').onclick = () => setSpeed(true);
   $('#clear').onclick = () => { if (running) return; prog = { main: [], spell: [] }; target = 'main'; edited(); renderTray(); };
   updateCode();
   drawPreview();
@@ -1384,6 +1441,7 @@ function win() {
       <button class="go alt" data-act="stay">${ic('ui-reset')}<span>Play again</span></button>
       <button class="go" data-act="next">${ICON.play}<span>Next: ${esc(next.name)}</span></button>
     </div>`, { stay: closeCard, next: () => { closeCard(); goLevel(li + 1); } });
+  narrate(['win-' + L.id]);
 }
 function showVictory() {
   card(`
@@ -1392,11 +1450,20 @@ function showVictory() {
     <p class="task">You beat Frostbyte with real code. Here's everything you used:</p>
     <div class="recap"><code>sequence</code><code>let</code><code>for</code><code>if / else</code><code>function</code></div>
     <button class="go" data-act="map">${ic('ui-map')}<span>Back to the kingdom</span></button>`, { map: () => { closeCard(); fadeTo(showMap); } });
+  narrate(['victory-frostbyte', 'victory']);
 }
 
 /* =====================================================================
    Start
    ===================================================================== */
+function showPrologue() {
+  card(`
+    ${art.title ? `<div class="wide" style="background-image:url('${art.title}')"></div>` : ''}
+    <h2>Confectionaria is frozen</h2>
+    <p class="task">The sorcerer Frostbyte froze every scoop in the kingdom. Code is the only magic that can thaw it.</p>
+    <button class="go" data-act="go">${ICON.play}<span>Start at the Academy</span></button>`, { go: () => { stopNarration(); closeCard(); goLevel(0); } });
+  narrate(['prologue']);
+}
 async function start() {
   requestAnimationFrame(loop);
   await loadArt();
@@ -1406,7 +1473,7 @@ async function start() {
     s.style.backgroundImage = `url("${art.title}")`;
     s.innerHTML = `<div class="logo">${logoHtml()}</div><button class="go big" id="go">${ICON.play}<span>Play</span></button>`;
     s.hidden = false;
-    $('#go').onclick = () => { sfx.win(); s.hidden = true; if (!done.size) goLevel(0); };
+    $('#go').onclick = () => { sfx.win(); s.hidden = true; if (!done.size) showPrologue(); };
   }
 }
 start();
