@@ -13,6 +13,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -53,10 +54,15 @@ for (const a of jobs) {
   process.stdout.write(`make  ${a.id} … `);
   try {
     const { bytes, route } = await generate(prompt, a.aspect);
+    // Keep the full-size original (git-ignored), then save a web-sized copy for the game.
+    const original = path.join(ROOT, 'art', 'originals', `${a.id}.jpg`);
+    fs.mkdirSync(path.dirname(original), { recursive: true });
     fs.mkdirSync(path.dirname(out), { recursive: true });
-    fs.writeFileSync(out, bytes);
+    fs.writeFileSync(original, bytes);
+    const resized = a.size && shrink(original, out, a.size);
+    if (!resized) fs.writeFileSync(out, bytes);
     made++;
-    console.log(`saved ${a.file} (${Math.round(bytes.length / 1024)} KB via ${route})`);
+    console.log(`saved ${a.file} (${Math.round(fs.statSync(out).size / 1024)} KB via ${route})`);
   } catch (e) {
     failed++;
     console.log('failed');
@@ -153,6 +159,13 @@ async function withRetry(fn) {
       await new Promise(r => setTimeout(r, wait));
     }
   }
+}
+
+// Resize with macOS's built-in sips. On other systems the full-size image is used as-is.
+function shrink(src, dest, maxPx) {
+  if (process.platform !== 'darwin') return false;
+  const r = spawnSync('sips', ['-s', 'format', 'jpeg', '-s', 'formatOptions', '82', '-Z', String(maxPx), src, '--out', dest], { stdio: 'ignore' });
+  return r.status === 0;
 }
 
 function loadDotEnv(file) {
