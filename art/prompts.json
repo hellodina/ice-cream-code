@@ -1,0 +1,100 @@
+{
+  "styles": {
+    "scene": "A Wimmelbild-style children's picture-book illustration (a busy 'hidden-object' picture packed with tiny delightful details and little side stories). Hand-painted gouache and colored pencil texture, soft rounded shapes, cozy warm afternoon light, a candy pastel palette of strawberry pink, mint green, vanilla cream, waffle-cone gold and blueberry blue, with touches of icy frost blue. Whimsical, gentle and funny, never scary. Absolutely no text, letters, numbers, signs with writing, logos or watermarks anywhere.",
+    "character": "A single cute character for a children's game, full body, centered, facing slightly toward the viewer, in a hand-painted gouache and colored pencil picture-book style with soft rounded shapes and a warm candy pastel palette. Place the character on a perfectly flat, solid, pure green (#00FF00) background with no gradient, no ground, no shadow on the background and no scenery. Leave a little empty green margin around the character. No text, letters or watermark."
+  },
+  "world": "The world is Confectionaria, a kingdom made of desserts. Sorcerer Frostbyte has frozen all of its ice cream solid, so frost and little ice blocks are creeping over everything, but the candy townsfolk (gummy bears, wafer people, marshmallow kids, cone-headed apprentices) are cheerfully trying to fix it.",
+  "assets": [
+    {
+      "id": "title",
+      "file": "assets/title.jpg",
+      "style": "scene",
+      "aspect": "16:9",
+      "prompt": "A sweeping bird's-eye panorama of the whole kingdom of Confectionaria. In the front, the Ice Cream Academy: waffle-cone towers with scoop-shaped roofs and apprentices in aprons. Behind it, the Gumdrop Forest of lollipop trees, the dark Licorice Caves with glowing mint crystals, the red-and-white striped Peppermint Peaks covered in snow, and far away on a hill a tall purple crystal spire wrapped in swirling frost. A winding sprinkle-path connects all five places. Hundreds of tiny characters doing funny things everywhere."
+    },
+    {
+      "id": "bg-academy",
+      "file": "assets/bg-academy.jpg",
+      "style": "scene",
+      "aspect": "16:9",
+      "prompt": "The sunny courtyard of the Ice Cream Academy, seen from slightly above. Waffle-cone towers, striped awnings, a big frozen sundae fountain, apprentices practicing scoop magic with wands, a teacher chef in a tall hat, gummy bears carrying buckets of sprinkles. Keep the bottom third of the picture calm and simple (open soft cream-colored courtyard ground with few details), with the busy details in the upper two thirds and along the sides."
+    },
+    {
+      "id": "bg-forest",
+      "file": "assets/bg-forest.jpg",
+      "style": "scene",
+      "aspect": "16:9",
+      "prompt": "The Gumdrop Forest: lollipop and cotton-candy trees, gumdrop boulders, mushroom houses where tiny gnomes live, a little wafer bridge over a chocolate stream, frost berries and sparkling sugar crystals hidden among the leaves, squirrels made of caramel. Keep the bottom third of the picture calm and simple (a soft open mossy-green clearing with few details), with the busy details in the upper two thirds and along the sides."
+    },
+    {
+      "id": "bg-caves",
+      "file": "assets/bg-caves.jpg",
+      "style": "scene",
+      "aspect": "16:9",
+      "prompt": "Inside the Licorice Caves: twisting black and red licorice-rope columns, glowing mint-leaf crystals lighting everything with a soft green-gold glow, friendly little bats hanging upside down, mine carts full of rock candy, lanterns, tiny miners made of jelly beans. Cozy and warm, not spooky. Keep the bottom third of the picture calm and simple (a smooth open cave floor with few details), with the busy details in the upper two thirds and along the sides."
+    },
+    {
+      "id": "bg-peaks",
+      "file": "assets/bg-peaks.jpg",
+      "style": "scene",
+      "aspect": "16:9",
+      "prompt": "The Peppermint Peaks: snowy mountains with red-and-white candy-cane stripes, fluffy friendly yetis in scarves sledding and building snowmen, marshmallow skiers, a hot-cocoa hut, ice blocks scattered on a winding trail, a little flag on the summit. Keep the bottom third of the picture calm and simple (a soft open snowfield with few details), with the busy details in the upper two thirds and along the sides."
+    },
+    {
+      "id": "bg-spire",
+      "file": "assets/bg-spire.jpg",
+      "style": "scene",
+      "aspect": "16:9",
+      "prompt": "Inside Sorcerer Frostbyte's tall crystal spire: a grand spiral hall of lavender ice, scoops of ice cream frozen inside ice blocks on pedestals, snowflakes drifting, grumpy-but-silly snow imps, a cozy messy wizard workshop with bubbling potions and a cat. Magical and a little mysterious but still warm and funny, never scary. Keep the bottom third of the picture calm and simple (a smooth open icy floor with few details), with the busy details in the upper two thirds and along the sides."
+    },
+    {
+      "id": "victory",
+      "file": "assets/victory.jpg",
+      "style": "scene",
+      "aspect": "16:9",
+      "prompt": "The kingdom of Confectionaria celebrating because the ice cream has thawed: a giant street party, sprinkle fireworks, everyone eating ice cream, melted ice puddles, the five places of the kingdom in the background, a young cone-headed apprentice being lifted up by the crowd, and a sheepish sorcerer in the corner finally enjoying a cone."
+    },
+    {
+      "id": "char-apprentice",
+      "file": "assets/char-apprentice.jpg",
+      "style": "character",
+      "aspect": "1:1",
+      "prompt": "The hero: a small, brave apprentice whose body is a crunchy waffle cone and whose head is a round strawberry-pink scoop of ice cream with a cherry on top, big friendly eyes, a tiny apron and a little wooden spoon wand."
+    },
+    {
+      "id": "char-vanilla",
+      "file": "assets/char-vanilla.jpg",
+      "style": "character",
+      "aspect": "1:1",
+      "prompt": "Head Scooper Vanilla: a warm, kind teacher with a soft vanilla-scoop hairdo, a tall chef's hat, round glasses and a big ice cream scoop held like a magic staff."
+    },
+    {
+      "id": "char-gnome",
+      "file": "assets/char-gnome.jpg",
+      "style": "character",
+      "aspect": "1:1",
+      "prompt": "The Gumdrop Gnome: a tiny, stubborn, funny gnome with a red gumdrop hat, a long cotton-candy beard and a little counting abacus made of candies."
+    },
+    {
+      "id": "char-bat",
+      "file": "assets/char-bat.jpg",
+      "style": "character",
+      "aspect": "1:1",
+      "prompt": "Echo the Licorice Bat: a round, fluffy, cheerful little bat with wings made of black licorice, big sparkly eyes and a tiny mint leaf in its hand."
+    },
+    {
+      "id": "char-yeti",
+      "file": "assets/char-yeti.jpg",
+      "style": "character",
+      "aspect": "1:1",
+      "prompt": "Pep the Yeti: a huge, gentle, fluffy white yeti with a red-and-white peppermint-striped scarf and earmuffs, holding a mug of hot cocoa."
+    },
+    {
+      "id": "char-frostbyte",
+      "file": "assets/char-frostbyte.jpg",
+      "style": "character",
+      "aspect": "1:1",
+      "prompt": "Sorcerer Frostbyte: a small, grumpy-but-silly sorcerer in a pointy lavender hat covered in snowflakes, a long icicle beard and a frosty wand. More cranky grandpa than villain."
+    }
+  ]
+}
