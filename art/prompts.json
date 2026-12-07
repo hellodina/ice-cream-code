@@ -137,6 +137,14 @@
       "prompt": "A folded treasure map of a candy kingdom with a sprinkle-dotted path and a little pink X."
     },
     {
+      "id": "ui-lock",
+      "file": "assets/ui-lock.jpg",
+      "style": "icon",
+      "aspect": "1:1",
+      "size": 256,
+      "prompt": "A small chunky padlock carved from pale blue ice with a frosting-pink keyhole and a dusting of snow on top."
+    },
+    {
       "id": "ui-hint",
       "file": "assets/ui-hint.jpg",
       "style": "icon",

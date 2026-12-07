@@ -94,6 +94,13 @@ button:focus-visible { outline: 3px solid var(--ice); outline-offset: 2px; }
   transition: transform .15s ease;
 }
 .pin:hover, .pin.hot { transform: translate(-50%, -100%) scale(1.08); }
+.pin.locked { opacity: .55; cursor: default; filter: grayscale(.6); }
+.pin.locked:hover { transform: translate(-50%, -100%); }
+.pin.locked .n { background: #a99bb5; font-size: 11px; }
+.pin.next { background: var(--berry); color: #fff; box-shadow: 0 3px 0 #b8325f, 0 0 0 6px rgba(255,92,138,.25); animation: nextpulse 1.4s ease-in-out infinite; }
+.pin.next .n { background: #fff; color: var(--berry); }
+.pin.next .go-tag { font-size: 12px; background: #fff; color: var(--berry); border-radius: 999px; padding: 1px 8px; }
+@keyframes nextpulse { 50% { transform: translate(-50%, -100%) scale(1.08); } }
 .pin .n { background: var(--berry); color: #fff; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; }
 .pin .star { color: var(--cone); }
 .logo { position: absolute; z-index: 3; left: 50%; top: max(14px, env(safe-area-inset-top)); transform: translateX(-50%); text-align: center; pointer-events: none; }
@@ -270,8 +277,10 @@ button:focus-visible { outline: 3px solid var(--ice); outline-offset: 2px; }
 .go:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--berry-deep); }
 .go.alt { background: #fff; color: var(--ink); box-shadow: 0 5px 0 #e6d6ea; }
 .go.big { font-size: 34px; padding: 16px 40px 16px 30px; }
-.logo .tagline { margin: 6px 0 0; font-family: var(--font-ui); font-weight: 800; font-size: 17px; color: var(--ink); background: rgba(255,247,236,.9); border-radius: 999px; padding: 2px 14px; display: inline-block; }
+.logo .tagline { white-space: nowrap; margin: 6px 0 0; font-family: var(--font-ui); font-weight: 800; font-size: 17px; color: var(--ink); background: rgba(255,247,236,.9); border-radius: 999px; padding: 2px 14px; display: inline-block; }
 .logoimg { width: min(560px, 80vw); height: auto; display: block; filter: drop-shadow(0 6px 14px rgba(59,42,74,.25)); }
+.logo .logoimg { width: auto; height: min(112px, 14vh); margin: 0 auto; }
+#splash .logo .logoimg { width: min(560px, 80vw); height: auto; }
 #splash .logo:has(.logoimg) { background: none; border: 0; box-shadow: none; padding: 0; }
 .logo h1 { letter-spacing: .02em; }
 @media (max-width: 720px) {
@@ -375,7 +384,7 @@ const ICON = {
 };
 // Every picture in the UI comes from assets/<id>.jpg (made by tools/gen-art.mjs); the emoji is only a fallback.
 const ICONS = {
-  'ui-map': '🗺️', 'ui-hint': '💡', 'ui-code': '📖', 'ui-sound-on': '🔊', 'ui-sound-off': '🔇', 'ui-reset': '↺',
+  'ui-map': '🗺️', 'ui-lock': '🔒', 'ui-hint': '💡', 'ui-code': '📖', 'ui-sound-on': '🔊', 'ui-sound-off': '🔇', 'ui-reset': '↺',
   'ui-slow': '🐢', 'ui-fast': '🐇', 'ui-trash': '🗑️', 'ui-star': '⭐', 'ui-bonk': '💥', 'ui-blocks': '🧩',
   'blk-pick': '🧺', 'blk-melt': '🔥', 'blk-repeat': '🔁', 'blk-if': '🧊', 'blk-thaw': '🪄',
   'item-berry': '🍓', 'item-crystal': '💎', 'item-mint': '🌿', 'item-scoop': '🍨', 'item-sundae': '🍦', 'item-flag': '🚩', 'item-ice': '🧊',
@@ -769,6 +778,8 @@ let prog = { main: [], spell: [] }, target = 'main', uid = 1;
 let running = false, stopFlag = false;
 let board = null; // { hero, items: Map, W, H }
 let done = new Set();
+const isOpen = i => i === 0 || done.has(LEVELS[i].id) || done.has(LEVELS[i - 1].id);
+const nextLevel = () => LEVELS.findIndex(L => !done.has(L.id));
 try { done = new Set(JSON.parse(localStorage.getItem('fk-done') || '[]')); } catch (e) {}
 const saveDone = () => { try { localStorage.setItem('fk-done', JSON.stringify([...done])); } catch (e) {} };
 const $ = s => document.querySelector(s);
@@ -1048,20 +1059,21 @@ function pickAt(ev) {
 }
 renderer.domElement.addEventListener('pointermove', ev => {
   if (screen !== 'map') return;
-  hoverLevel = pickAt(ev);
+  hoverLevel = pickAt(ev); if (hoverLevel >= 0 && !isOpen(hoverLevel)) hoverLevel = -1;
   renderer.domElement.style.cursor = hoverLevel >= 0 ? 'pointer' : 'default';
   document.querySelectorAll('.pin').forEach(p => p.classList.toggle('hot', +p.dataset.level === hoverLevel));
 });
 renderer.domElement.addEventListener('click', ev => {
   if (screen !== 'map') return;
   const l = pickAt(ev);
-  if (l >= 0) { sfx.tap(); goLevel(l); }
+  if (l >= 0 && isOpen(l)) { sfx.tap(); goLevel(l); }
 });
 function placePins() {
   document.querySelectorAll('.pin').forEach(p => {
     const i = +p.dataset.level, [x, z] = SPOTS[i];
     const v = new THREE.Vector3(x, [2.6, 2.2, 2.0, 3.2, 4.4][i], z).applyMatrix4(world3d.children[0]?.matrixWorld || new THREE.Matrix4()).project(camera);
-    p.style.left = ((v.x + 1) / 2 * stage.clientWidth) + 'px';
+    const half = p.offsetWidth * .54 + 10;
+    p.style.left = Math.min(stage.clientWidth - half, Math.max(half, (v.x + 1) / 2 * stage.clientWidth)) + 'px';
     p.style.top = ((1 - v.y) / 2 * stage.clientHeight) + 'px';
   });
 }
@@ -1079,11 +1091,18 @@ function showMap() {
   screen = 'map'; running = false; stopFlag = true;
   tray.hidden = true; overlay.innerHTML = '';
   stage.style.setProperty('--stage-bg', 'linear-gradient(#ffe2ee 0%, #ffeeda 60%, #ffe7f0 100%)');
+  const nx = nextLevel();
   hudHtml(`
-    <div class="logo">${logoHtml()}<p class="tagline">Tap a place to play</p></div>
+    <div class="logo">${logoHtml()}<p class="tagline">${nx < 0 ? 'Kingdom saved! Replay any place' : nx === 0 ? 'Start at the Ice Cream Academy' : 'Next stop: ' + esc(LEVELS[nx].name)}</p></div>
     <div class="hud tr"><button class="round" id="mute" aria-label="Sound on or off">${ic(muted ? 'ui-sound-off' : 'ui-sound-on')}</button></div>
-    ${LEVELS.map((L, i) => `<button class="pin" data-level="${i}"><span class="n">${i + 1}</span>${esc(L.name)}${done.has(L.id) ? ic('ui-star', 'ic star') : ''}</button>`).join('')}`);
-  stage.querySelectorAll('.pin').forEach(p => p.onclick = () => { sfx.tap(); goLevel(+p.dataset.level); });
+    ${LEVELS.map((L, i) => isOpen(i)
+      ? `<button class="pin${i === nx ? ' next' : ''}" data-level="${i}"><span class="n">${i + 1}</span>${esc(L.name)}${done.has(L.id) ? ic('ui-star', 'ic star') : ''}${i === nx ? '<span class="go-tag">Play</span>' : ''}</button>`
+      : `<button class="pin locked" data-level="${i}" aria-label="${esc(L.name)}, locked. Finish ${esc(LEVELS[i - 1].name)} first."><span class="n">${ic('ui-lock')}</span>${esc(L.name)}</button>`).join('')}`);
+  stage.querySelectorAll('.pin').forEach(p => p.onclick = () => {
+    const i = +p.dataset.level;
+    if (!isOpen(i)) { toast('ui-lock', `Finish ${LEVELS[i - 1].name} first to open this place.`, 3000); return; }
+    sfx.tap(); goLevel(i);
+  });
   $('#mute').onclick = toggleMute;
   resize(); buildMap(); resize();
   requestAnimationFrame(placePins);
@@ -1387,7 +1406,7 @@ async function start() {
     s.style.backgroundImage = `url("${art.title}")`;
     s.innerHTML = `<div class="logo">${logoHtml()}</div><button class="go big" id="go">${ICON.play}<span>Play</span></button>`;
     s.hidden = false;
-    $('#go').onclick = () => { sfx.win(); s.hidden = true; };
+    $('#go').onclick = () => { sfx.win(); s.hidden = true; if (!done.size) goLevel(0); };
   }
 }
 start();
