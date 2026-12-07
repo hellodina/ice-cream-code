@@ -195,7 +195,12 @@ button:focus-visible { outline: 3px solid var(--ice); outline-offset: 2px; }
 .recap code { font-family: var(--font-code); font-weight: 700; background: #2c2140; color: #8fe3c8; border-radius: 10px; padding: 4px 10px; font-size: 14px; }
 
 #splash { position: fixed; inset: 0; z-index: 30; background: #ffe9d6 center/cover no-repeat; display: grid; place-items: end center; padding-bottom: max(48px, env(safe-area-inset-bottom)); }
-#splash .logo { top: max(24px, env(safe-area-inset-top)); }
+#splash .logo {
+  top: max(24px, env(safe-area-inset-top)); background: rgba(255, 247, 236, .93); border-radius: 28px; padding: 14px 28px 16px;
+  box-shadow: 0 6px 0 rgba(226, 61, 114, .25), 0 14px 40px rgba(59, 42, 74, .3); border: 3px solid #fff; max-width: calc(100% - 32px);
+}
+#splash .logo h1 { text-shadow: 0 3px 0 #ffd1e0; }
+#splash .logo div { text-shadow: none; }
 #fader { position: fixed; inset: 0; z-index: 40; background: #fff7ec; opacity: 0; pointer-events: none; transition: opacity .35s ease; }
 #fader.on { opacity: 1; }
 
