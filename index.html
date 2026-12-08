@@ -121,6 +121,7 @@ button:focus-visible { outline: 3px solid var(--ice); outline-offset: 2px; }
   box-shadow: 0 3px 0 rgba(59,42,74,.16); transition: transform .12s ease; position: relative; color: var(--ink);
 }
 .chip svg { width: 28px; height: 28px; fill: currentColor; }
+.rot { display: inline-grid; place-items: center; transition: transform .25s ease; }
 .palette .chip:hover:not(:disabled) { transform: translateY(-3px); }
 .palette .chip:disabled { opacity: .35; cursor: not-allowed; }
 .k-act { background: var(--chip-act); color: var(--berry-deep); }
@@ -459,10 +460,28 @@ const ICONS = {
 };
 const IMG = {};
 const ic = (id, cls = 'ic') => IMG[id] ? `<img class="${cls}" src="${IMG[id]}" alt="">` : `<span class="${cls} emo" aria-hidden="true">${ICONS[id] || ''}</span>`;
+// Direction blocks turn to match the way the apprentice faces on the board (0 up, 1 right, 2 down, 3 left).
+const rot = (svg, d = 0) => `<span class="rot" style="transform:rotate(${(d || 0) * 90}deg)">${svg}</span>`;
+let faces = {}, nextFace = 0;
+function computeFacing() {
+  faces = {}; nextFace = LEVELS[li].dir;
+  if (screen !== 'level') return;
+  const w = cloneWorld(freshWorld()); let steps = 0;
+  for (const step of exec(prog.main, 0, w)) {
+    if (++steps > 300 || step.err) break;
+    if (!(step.node.id in faces)) faces[step.node.id] = w.dir;
+    if (step.check) continue;
+    if (act(w, step.node.type).err) break;
+  }
+  nextFace = w.dir;
+  // Blocks the run never reaches borrow the facing of the block before them.
+  let last = LEVELS[li].dir;
+  ['main', 'spell'].forEach(l => walk(prog[l], n => { if (n.id in faces) last = faces[n.id]; else faces[n.id] = last; if (n.type === 'turnLeft') last = (last + 3) % 4; if (n.type === 'turnRight') last = (last + 1) % 4; }, l));
+}
 const BLOCKS = {
-  move:      { icon: () => ICON.up,           kind: 'act',   code: 'move()',      name: 'Forward' },
-  turnLeft:  { icon: () => ICON.left,         kind: 'act',   code: 'turnLeft()',  name: 'Turn left' },
-  turnRight: { icon: () => ICON.right,        kind: 'act',   code: 'turnRight()', name: 'Turn right' },
+  move:      { icon: d => rot(ICON.up, d),    kind: 'act',   code: 'move()',      name: 'Forward' },
+  turnLeft:  { icon: d => rot(ICON.left, d),  kind: 'act',   code: 'turnLeft()',  name: 'Turn left' },
+  turnRight: { icon: d => rot(ICON.right, d), kind: 'act',   code: 'turnRight()', name: 'Turn right' },
   pick:      { icon: () => ic('blk-pick'),    kind: 'pick',  code: 'pick()',      name: 'Pick up' },
   melt:      { icon: () => ic('blk-melt'),    kind: 'melt',  code: 'melt()',      name: 'Melt' },
   repeat:    { icon: () => ic('blk-repeat'),  kind: 'loop',  code: 'repeat',      name: 'Repeat' },
@@ -1342,7 +1361,7 @@ function showIntro() {
   const L = LEVELS[li];
   const how = li === 0 ? `
     <ol class="howto">
-      <li><span class="chip k-act">${ICON.up}</span>Tap blocks</li>
+      <li><span class="chip k-act">${rot(ICON.up, L.dir)}</span>Tap blocks</li>
       <li><span class="dots"><i></i><i></i><i></i></span>See your path</li>
       <li><span class="mini-play">${ICON.play}</span>Press play</li>
     </ol>` : '';
@@ -1385,9 +1404,10 @@ function renderTray() {
   if (!getList(target)) target = 'main';
   const lane = laneOf(target), limit = lane === 'spell' ? L.spellLimit : L.limit, full = countList(prog[lane]) >= limit;
   const empty = !prog.main.length;
+  computeFacing();
   const palette = L.blocks.map(b => {
     const B = BLOCKS[b], dis = running || full || (b === 'cast' && lane === 'spell');
-    return `<button class="chip pal k-${B.kind} ${empty && !running ? 'nudge' : ''}" data-add="${b}" title="${B.name}" ${dis ? 'disabled' : ''}>${B.icon()}<span class="lbl">${B.name}</span></button>`;
+    return `<button class="chip pal k-${B.kind} ${empty && !running ? 'nudge' : ''}" data-add="${b}" title="${B.name}" ${dis ? 'disabled' : ''}>${B.icon(nextFace)}<span class="lbl">${B.name}</span></button>`;
   }).join('');
   const laneHtml = (key, head, lim) => {
     const c = countList(prog[key]);
@@ -1442,7 +1462,7 @@ function nodeHtml(n) {
   if (n.type === 'ifIce') {
     return `<div class="pchip"><div class="box k-cond" data-id="${n.id}"><div class="rowlbl">${ic('item-ice')} If ice ahead</div>${slotHtml(n.then, n.id + ':then')}<div class="rowlbl">Otherwise</div>${slotHtml(n.else, n.id + ':else')}</div>${x}</div>`;
   }
-  return `<div class="pchip"><span class="chip k-${B.kind}" data-id="${n.id}" title="${B.name}" aria-label="${B.name}">${B.icon()}</span>${x}</div>`;
+  return `<div class="pchip"><span class="chip k-${B.kind}" data-id="${n.id}" title="${B.name}" aria-label="${B.name}">${B.icon(faces[n.id])}</span>${x}</div>`;
 }
 function addBlock(type) {
   if (running) return;
