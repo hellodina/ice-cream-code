@@ -299,6 +299,47 @@ button:focus-visible { outline: 3px solid var(--ice); outline-offset: 2px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
+/* Story scenes */
+.scene { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 14px;
+  padding: 20px 16px max(22px, env(safe-area-inset-bottom)); cursor: pointer; user-select: none;
+  background: linear-gradient(rgba(59,42,74,.05), rgba(59,42,74,.45)); backdrop-filter: blur(3px); animation: fadein .3s ease; }
+.scene.has-bg { background: linear-gradient(transparent 35%, rgba(59,42,74,.55)), var(--scene-bg) center / cover no-repeat; backdrop-filter: none; }
+@keyframes fadein { from { opacity: 0; } }
+.scene-title { position: absolute; top: max(18px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); white-space: nowrap;
+  font-family: var(--font-display); font-size: clamp(26px, 5vw, 40px); color: var(--berry-deep); background: var(--cream); border-radius: 999px; padding: 4px 24px;
+  box-shadow: 0 4px 0 rgba(59,42,74,.18); animation: drop .4s ease; }
+.scene-skip { position: absolute; bottom: max(12px, env(safe-area-inset-bottom)); right: 16px; background: rgba(255,247,236,.9); color: var(--ink); font-weight: 800; font-size: 14px; border-radius: 999px; padding: 8px 16px; }
+.scene-stage { width: min(640px, 100%); }
+.beat { animation: popin .35s cubic-bezier(.2,1.5,.4,1); }
+@keyframes popin { from { transform: translateY(24px) scale(.92); opacity: 0; } }
+.beat.talk { display: flex; align-items: flex-end; }
+.scene-face { width: 210px; height: 210px; flex: none; margin-right: -18px; z-index: 1; display: grid; place-items: center; font-size: 100px; animation: bob 2.4s ease-in-out infinite; }
+.scene-face img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 6px 10px rgba(59,42,74,.3)); }
+@keyframes bob { 50% { transform: translateY(-6px); } }
+.bubble { position: relative; flex: 1; background: var(--cream); border-radius: 24px; padding: 22px 22px 18px 34px; box-shadow: 0 6px 0 rgba(59,42,74,.18); min-height: 92px; margin-bottom: 20px; }
+.bubble b { position: absolute; top: -14px; left: 28px; background: var(--berry); color: #fff; font-size: 13px; letter-spacing: .03em; border-radius: 999px; padding: 3px 12px; }
+.bubble p, .beat.narr p { margin: 0; font-size: clamp(18px, 2.6vw, 22px); font-weight: 700; line-height: 1.35; color: var(--ink); }
+.beat.narr { position: relative; background: rgba(255,247,236,.96); border-radius: 24px; padding: 22px 26px; text-align: center; box-shadow: 0 6px 0 rgba(59,42,74,.18); }
+.beat.narr p { font-family: var(--font-display); font-weight: 400; font-size: clamp(22px, 3.4vw, 30px); color: var(--berry-deep); line-height: 1.2; }
+.more { position: absolute; right: 16px; bottom: 10px; color: var(--berry); font-size: 14px; opacity: 0; }
+.typed .more { opacity: 1; animation: nudgeR 1s ease-in-out infinite; }
+@keyframes nudgeR { 50% { transform: translateX(4px); } }
+.scene-dots { display: flex; gap: 8px; }
+.scene-dots i { width: 9px; height: 9px; border-radius: 50%; background: rgba(255,255,255,.5); transition: background .2s, transform .2s; }
+.scene-dots i.on { background: #fff; transform: scale(1.15); }
+@media (max-width: 560px) {
+  .beat.talk { flex-direction: column; align-items: center; }
+  .scene-face { width: 160px; height: 160px; margin: 0 0 -10px; }
+  .bubble b { left: 50%; transform: translateX(-50%); white-space: nowrap; }
+  .scene { padding-bottom: max(56px, env(safe-area-inset-bottom)); }
+  .bubble { width: 100%; padding: 24px 18px 18px; margin-bottom: 0; }
+}
+.card .stamp { font-family: var(--font-display); font-size: 28px; color: #fff; background: var(--berry); border-radius: 12px; padding: 2px 18px; transform: rotate(-4deg); box-shadow: 0 4px 0 #b8325f; }
+.card .goalrow.big { font-size: 56px; }
+.card .goalrow.big .ic, .card .goalrow.big .goalitem .ic { width: 72px; height: 72px; font-size: 56px; }
+.card .speech.short { text-align: center; font-weight: 700; }
+.card .speech.short::before { display: none; }
+.card code.learned { font-size: 14px; }
 /* Story on the cards */
 .card .lore { margin: 2px 0 10px; font-size: 15px; line-height: 1.45; font-style: italic; color: var(--ink); opacity: .85; border-radius: 12px; padding: 4px 8px; transition: background .2s; }
 .card .speech { position: relative; margin: 4px 0 12px; background: #fff; border-radius: 16px; padding: 10px 14px; font-size: 15px; line-height: 1.45; text-align: left; box-shadow: 0 3px 0 rgba(59,42,74,.1); transition: box-shadow .2s; }
@@ -480,11 +521,11 @@ const portraitHtml = (who, cls = 'portrait') => art.portraits[who]
    Missing clips are skipped quietly, so the game works without them.
    ===================================================================== */
 const voice = new Audio(); voice.preload = 'auto';
-let lines = {}, speakers = {}, narrQueue = [], narrToken = 0;
+let lines = {}, speakers = {}, scenes = {}, narrQueue = [], narrToken = 0;
 // fetch first; XHR as a fallback for when the game is opened straight from disk.
 const linesReady = fetch('art/narration.json').then(r => r.json()).catch(() => new Promise(res => {
   try { const x = new XMLHttpRequest(); x.open('GET', 'art/narration.json'); x.onload = () => { try { res(JSON.parse(x.responseText)); } catch (e) { res(null); } }; x.onerror = () => res(null); x.send(); } catch (e) { res(null); }
-})).then(j => { if (!j) return; for (const l of j.lines) lines[l.id] = l; for (const [k, v] of Object.entries(j.voices || {})) speakers[k] = v.name; });
+})).then(j => { if (!j) return; for (const l of j.lines) lines[l.id] = l; for (const [k, v] of Object.entries(j.voices || {})) speakers[k] = v.name; scenes = j.scenes || {}; });
 const say = id => lines[id]?.text || '';
 const speechHtml = id => {
   const l = lines[id]; if (!l) return '';
@@ -492,14 +533,16 @@ const speechHtml = id => {
   return `<div class="speech" data-line="${id}"><b>${esc(speakers[l.voice] || '')}</b>${esc(l.text)}</div>`;
 };
 const VOICE_WHO = { vanilla: 'vanilla', gnome: 'gnome', bat: 'bat', yeti: 'yeti', frostbyte: 'frostbyte', narrator: null };
-function narrate(ids) {
+// onDone fires only if a clip actually played to the end (used to auto-advance story scenes).
+function narrate(ids, onDone) {
   stopNarration();
   if (muted) return;
-  narrQueue = [...ids]; const token = ++narrToken;
+  narrQueue = [...ids]; const token = ++narrToken; let played = false;
   const next = () => {
     if (token !== narrToken) return;
     const id = narrQueue.shift();
-    if (!id) return hideCaption();
+    if (!id) { hideCaption(); if (played && onDone) onDone(); return; }
+    voice.onplaying = () => { played = true; };
     voice.src = `assets/voice/${id}.mp3`;
     voice.onended = () => setTimeout(next, 350);
     voice.onerror = () => next();
@@ -519,7 +562,43 @@ function showCaption(id) {
   $('#caption button').onclick = stopNarration;
 }
 function hideCaption() { document.getElementById('caption')?.remove(); overlay.querySelectorAll('.speaking').forEach(e => e.classList.remove('speaking')); }
-const introLines = L => L.id === 'spire' ? ['intro-spire', 'intro-spire-tip'] : ['intro-' + L.id];
+
+/* Story scenes: one short beat per tap, character on stage, text typed out, voice if there is one. */
+function playScene(id, opts, after) {
+  const ids = (scenes[id] || []).filter(x => lines[x]);
+  if (!ids.length) return after();
+  const { bg, title } = opts || {};
+  overlay.innerHTML = `<div class="scene ${bg ? 'has-bg' : ''}" role="dialog" aria-label="${esc(title || 'Story')}" ${bg ? `style="--scene-bg:url('${bg}')"` : ''}>
+    ${title ? `<div class="scene-title">${esc(title)}</div>` : ''}
+    <button class="scene-skip">Skip</button>
+    <div class="scene-stage" aria-live="polite"></div>
+    <div class="scene-dots">${ids.map(() => '<i></i>').join('')}</div></div>`;
+  const root = overlay.querySelector('.scene'), box = root.querySelector('.scene-stage');
+  let k = -1, typing = null, over = false;
+  const finish = () => { if (over) return; over = true; clearInterval(typing); stopNarration(); document.removeEventListener('keydown', onKey); after(); };
+  const show = () => {
+    k++; if (k >= ids.length) return finish();
+    const l = lines[ids[k]], who = VOICE_WHO[l.voice], mine = k;
+    root.querySelectorAll('.scene-dots i').forEach((d, i) => d.classList.toggle('on', i <= k));
+    box.innerHTML = who
+      ? `<div class="beat talk" data-line="${ids[k]}">${portraitHtml(who, 'scene-face')}<div class="bubble"><b>${esc(speakers[l.voice] || '')}</b><p></p><span class="more" aria-hidden="true">▶</span></div></div>`
+      : `<div class="beat narr" data-line="${ids[k]}"><p></p><span class="more" aria-hidden="true">▶</span></div>`;
+    const p = box.querySelector('p'); let n = 0; clearInterval(typing);
+    typing = setInterval(() => { n += 2; p.textContent = l.text.slice(0, n); if (n >= l.text.length) { clearInterval(typing); typing = null; box.querySelector('.beat').classList.add('typed'); } }, 26);
+    if (who) sfx.tap();
+    narrate([ids[k]], () => setTimeout(() => { if (k === mine && !over) show(); }, 650));
+  };
+  const tap = () => {
+    if (over) return;
+    if (typing) { clearInterval(typing); typing = null; box.querySelector('p').textContent = lines[ids[k]].text; box.querySelector('.beat').classList.add('typed'); return; }
+    show();
+  };
+  const onKey = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tap(); } else if (e.key === 'Escape') finish(); };
+  root.onclick = tap;
+  root.querySelector('.scene-skip').onclick = e => { e.stopPropagation(); sfx.tap(); finish(); };
+  document.addEventListener('keydown', onKey);
+  show();
+}
 
 /* =====================================================================
    Sound: tiny WebAudio blips, started on first tap
@@ -1218,7 +1297,7 @@ function openLevel(i, intro) {
   $('#home').onclick = () => { stopFlag = true; stopNarration(); sfx.tap(); fadeTo(showMap); };
   $('#mute').onclick = toggleMute;
   $('#hint').onclick = () => toast('ui-hint', L.hint, 7000);
-  $('#story').onclick = () => { sfx.tap(); narrate(introLines(L)); };
+  $('#story').onclick = () => { if (running) return; sfx.tap(); playScene(L.id, { title: L.name }, closeCard); };
   $('#codeBtn').onclick = toggleCode;
   tray.hidden = false;
   renderTray();
@@ -1267,17 +1346,12 @@ function showIntro() {
       <li><span class="dots"><i></i><i></i><i></i></span>See your path</li>
       <li><span class="mini-play">${ICON.play}</span>Press play</li>
     </ol>` : '';
-  card(`
-    ${portraitHtml(L.who, 'bigportrait')}
-    <h2>${esc(L.name)}</h2>
-    ${speechHtml('place-' + L.id)}
-    ${speechHtml('intro-' + L.id)}
-    <div class="mission"><span class="tag">Your mission</span><p class="task">${esc(L.task)}</p>
-    <div class="goalrow">${goalItemsHtml(L.goalIcons(freshWorld(), 0))}</div></div>
+  playScene(L.id, { title: L.name }, () => card(`
+    <div class="stamp">Mission</div>
+    <div class="goalrow big">${goalItemsHtml(L.goalIcons(freshWorld(), 0))}</div>
+    <p class="task">${esc(L.task)}</p>
     ${how}
-    <div class="learn">You'll learn <b>${esc(L.concept)}</b> <code>${esc(L.code)}</code></div>
-    <button class="go" data-act="go">${ICON.play}<span>Let's go</span></button>`, { go: closeCard });
-  narrate(['place-' + L.id, ...introLines(L)]);
+    <button class="go" data-act="go">${ICON.play}<span>Let's go</span></button>`, { go: closeCard }));
 }
 
 /* =====================================================================
@@ -1469,10 +1543,10 @@ function win() {
   const next = LEVELS[li + 1];
   card(`
     ${portraitHtml(L.who, 'bigportrait')}
-    <h2>${esc(L.win)}</h2>
-    ${speechHtml('win-' + L.id)}
     <div class="stars" aria-label="Three stars">${ic('ui-star', 'ic big')}${ic('ui-star', 'ic big')}${ic('ui-star', 'ic big')}</div>
-    <div class="learn">You just used <b>${esc(L.concept)}</b> <code>${esc(L.code)}</code></div>
+    <h2>${esc(L.win)}</h2>
+    ${lines['win-' + L.id] ? `<div class="speech short" data-line="win-${L.id}">${esc(say('win-' + L.id))}</div>` : ''}
+    <code class="learned">${esc(L.code)}</code>
     <div class="row">
       <button class="go alt" data-act="stay">${ic('ui-reset')}<span>Play again</span></button>
       <button class="go" data-act="next">${ICON.play}<span>Next: ${esc(next.name)}</span></button>
@@ -1480,26 +1554,19 @@ function win() {
   narrate(['win-' + L.id]);
 }
 function showVictory() {
-  card(`
+  playScene('victory', { bg: art.victory, title: 'Kingdom saved!' }, () => card(`
     ${art.victory ? `<div class="wide" style="background-image:url('${art.victory}')"></div>` : portraitHtml('apprentice', 'bigportrait')}
     <h2>Confectionaria thaws!</h2>
-    ${speechHtml('victory-frostbyte')}
-    ${lines.victory ? speechHtml('victory') : '<p class="task">You beat Frostbyte with real code. Here\'s everything you used:</p>'}
+    <p class="task">Your whole spellbook:</p>
     <div class="recap"><code>sequence</code><code>let</code><code>for</code><code>if / else</code><code>function</code></div>
-    <button class="go" data-act="map">${ic('ui-map')}<span>Back to the kingdom</span></button>`, { map: () => { closeCard(); fadeTo(showMap); } });
-  narrate(['victory-frostbyte', 'victory']);
+    <button class="go" data-act="map">${ic('ui-map')}<span>Back to the kingdom</span></button>`, { map: () => { closeCard(); fadeTo(showMap); } }));
 }
 
 /* =====================================================================
    Start
    ===================================================================== */
 function showPrologue() {
-  card(`
-    ${art.title ? `<div class="wide" style="background-image:url('${art.title}')"></div>` : ''}
-    <h2>Confectionaria is frozen</h2>
-    ${lines.prologue ? speechHtml('prologue') : '<p class="task">The sorcerer Frostbyte froze every scoop in the kingdom. Code is the only magic that can thaw it.</p>'}
-    <button class="go" data-act="go">${ICON.play}<span>Start at the Academy</span></button>`, { go: () => { stopNarration(); closeCard(); goLevel(0); } });
-  narrate(['prologue']);
+  playScene('prologue', { bg: art.title }, () => { closeCard(); goLevel(0); });
 }
 async function start() {
   requestAnimationFrame(loop);

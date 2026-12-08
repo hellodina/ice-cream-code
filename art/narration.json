@@ -1,5 +1,5 @@
 {
-  "about": "Voice lines for the game. Run `node tools/gen-voice.mjs` to turn each line into assets/voice/<id>.mp3 with ElevenLabs. Swap any voice_id for one from your own ElevenLabs library (`node tools/gen-voice.mjs --voices` lists them).",
+  "about": "Story beats for the game. Each line is one tap in a story scene and one voice clip. Run `node tools/gen-voice.mjs` to make assets/voice/<id>.mp3 with ElevenLabs. Swap any voice_id for one from your own library (`node tools/gen-voice.mjs --voices`). Keep lines short: one breath each.",
   "model": "eleven_multilingual_v2",
   "voices": {
     "narrator": {
@@ -41,94 +41,160 @@
   },
   "lines": [
     {
-      "id": "prologue",
+      "id": "prologue-1",
       "voice": "narrator",
-      "text": "Confectionaria used to be the sweetest kingdom anywhere. Then a sorcerer named Frostbyte cast an icy spell, and every scoop in the land froze solid. To break it, you'll need an antidote, gathered piece by piece across the kingdom, and a kind of magic called code. Your journey starts at the Ice Cream Academy."
+      "text": "Confectionaria. The sweetest kingdom anywhere."
     },
     {
-      "id": "place-academy",
-      "voice": "narrator",
-      "text": "The Ice Cream Academy is where apprentices learn ice cream magic. It's the last warm place left in Confectionaria, and Headmistress Vanilla is teaching the only class still running."
+      "id": "prologue-2",
+      "voice": "frostbyte",
+      "text": "Until I froze every last scoop. Ha!"
     },
     {
-      "id": "intro-academy",
+      "id": "prologue-3",
+      "voice": "narrator",
+      "text": "Only one magic can thaw it: code. Ready, apprentice?"
+    },
+    {
+      "id": "academy-1",
+      "voice": "narrator",
+      "text": "The last warm spot in the whole kingdom."
+    },
+    {
+      "id": "academy-2",
       "voice": "vanilla",
-      "text": "Welcome to the Ice Cream Academy, apprentice. Every spell starts as a list of steps, done in order. See that sundae? Tap the blocks to plan your walk, then press play."
+      "text": "Ah, a new apprentice! Just in time."
+    },
+    {
+      "id": "academy-3",
+      "voice": "vanilla",
+      "text": "Spells are steps, in order. Walk me to that sundae!"
     },
     {
       "id": "win-academy",
       "voice": "vanilla",
-      "text": "Every step, in the right order. That's a sequence. Now off to Gumdrop Forest. The gnomes are expecting you."
+      "text": "Perfect order. That's a sequence!"
     },
     {
-      "id": "place-forest",
+      "id": "forest-1",
       "voice": "narrator",
-      "text": "Gumdrop Forest grows the rare berries and sugar crystals you'll need for the antidote. The gnomes who guard it are fair, but they count everything."
+      "text": "Berries, crystals, and very strict gnomes."
     },
     {
-      "id": "intro-forest",
+      "id": "forest-2",
       "voice": "gnome",
-      "text": "Halt! Nobody crosses my forest without paying the toll. Two berries and one sugar crystal. Not one more, not one less. Pick them up and bring them to me."
+      "text": "Halt! The toll is two berries and one crystal."
+    },
+    {
+      "id": "forest-3",
+      "voice": "gnome",
+      "text": "Not one more. Not one less."
     },
     {
       "id": "win-forest",
       "voice": "gnome",
-      "text": "Two berries, one crystal. You counted right! Keeping track of things like that is what variables are for. Off you go."
+      "text": "You kept count! That's a variable."
     },
     {
-      "id": "place-caves",
+      "id": "caves-1",
       "voice": "narrator",
-      "text": "Deep in the Licorice Caves, wild mint grows on narrow ledges, one below the next. A bat has lived down here long enough to know the pattern."
+      "text": "Dark, twisty, and full of wild mint."
     },
     {
-      "id": "intro-caves",
+      "id": "caves-2",
       "voice": "bat",
-      "text": "Psst. Up here. The mint leaves you need sit on five ledges, all the same shape. You only get six blocks, so work out one ledge, then repeat it."
+      "text": "Psst! Every ledge is the same shape."
+    },
+    {
+      "id": "caves-3",
+      "voice": "bat",
+      "text": "Solve one ledge. Then repeat it!"
     },
     {
       "id": "win-caves",
       "voice": "bat",
-      "text": "Five ledges, one loop. Very tidy. The mountains are next. Careful, the ice up there doesn't sit still."
+      "text": "One ledge, five times. That's a loop!"
     },
     {
-      "id": "place-peaks",
+      "id": "peaks-1",
       "voice": "narrator",
-      "text": "Peppermint Peaks is where Frostbyte practices his ice. It shifts every time you look away. Only the yeti who lives up here knows how to cross."
+      "text": "Up here, Frostbyte's ice never sits still."
     },
     {
-      "id": "intro-peaks",
+      "id": "peaks-2",
       "voice": "yeti",
-      "text": "Frostbyte's ice keeps moving around my mountain, so you can't memorize the way. Check before every step. If there's ice, melt it. Otherwise, keep walking. Reach the flag three times."
+      "text": "You can't memorize this mountain. You have to check."
+    },
+    {
+      "id": "peaks-3",
+      "voice": "yeti",
+      "text": "Ice ahead? Melt it. No ice? Walk."
     },
     {
       "id": "win-peaks",
       "voice": "yeti",
-      "text": "Three summits! You didn't guess, you checked. That's an if-else. Frostbyte's tower is just ahead."
+      "text": "You checked every step. That's if-else!"
     },
     {
-      "id": "place-spire",
+      "id": "spire-1",
       "voice": "narrator",
-      "text": "Frostbyte's Spire sits at the edge of the kingdom, ringed with the scoops he froze first. This is where the spell began, and where it ends."
+      "text": "This is where the spell began."
     },
     {
-      "id": "intro-spire",
+      "id": "spire-2",
       "voice": "frostbyte",
-      "text": "So. The little apprentice made it. My scoops are frozen for good. You'd have to cast the same spell again and again to thaw them all. Good luck with that."
+      "text": "My scoops stay frozen forever!"
     },
     {
-      "id": "intro-spire-tip",
+      "id": "spire-3",
       "voice": "narrator",
-      "text": "Build the Thaw spell once. Then cast it at every pair of frozen scoops, and walk up to Frostbyte."
+      "text": "Build one Thaw spell. Cast it at every pair of scoops."
     },
     {
-      "id": "victory-frostbyte",
+      "id": "victory-1",
       "voice": "frostbyte",
-      "text": "No, no, no! My perfect ice, beaten by a function?"
+      "text": "My ice! Beaten by a function?!"
     },
     {
-      "id": "victory",
+      "id": "victory-2",
       "voice": "narrator",
-      "text": "The last scoop thaws and the spell cracks apart. Confectionaria is sticky and sweet again. You did that with real code: sequences, variables, loops, if-else, and functions."
+      "text": "Confectionaria thaws. And you did it with code."
     }
-  ]
+  ],
+  "scenes": {
+    "prologue": [
+      "prologue-1",
+      "prologue-2",
+      "prologue-3"
+    ],
+    "academy": [
+      "academy-1",
+      "academy-2",
+      "academy-3"
+    ],
+    "forest": [
+      "forest-1",
+      "forest-2",
+      "forest-3"
+    ],
+    "caves": [
+      "caves-1",
+      "caves-2",
+      "caves-3"
+    ],
+    "peaks": [
+      "peaks-1",
+      "peaks-2",
+      "peaks-3"
+    ],
+    "spire": [
+      "spire-1",
+      "spire-2",
+      "spire-3"
+    ],
+    "victory": [
+      "victory-1",
+      "victory-2"
+    ]
+  }
 }
