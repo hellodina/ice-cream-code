@@ -198,6 +198,7 @@ button:focus-visible { outline: 3px solid var(--ice); outline-offset: 2px; }
 @keyframes rise { from { transform: translateY(30px) scale(.9); opacity: 0; } }
 .card .bigportrait { width: 150px; height: 150px; border-radius: 50%; background: #ffd9e6; display: grid; place-items: center; font-size: 90px; overflow: hidden; }
 .card .bigportrait img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.1) translateY(4%); }
+.card .bigportrait { width: 120px; height: 120px; }
 .card h2 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 30px; line-height: 1; color: var(--berry-deep); }
 .card .goalrow { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; font-size: 40px; }
 .card .concept { font-family: var(--font-code); font-weight: 700; background: #2c2140; color: #ff9bbd; border-radius: 12px; padding: 6px 14px; font-size: 17px; }
@@ -270,8 +271,9 @@ button:focus-visible { outline: 3px solid var(--ice); outline-offset: 2px; }
 .learn b { color: var(--ink); }
 .learn code { font-family: var(--font-code); background: #2c2140; color: #ff9bbd; border-radius: 8px; padding: 2px 8px; font-size: 13px; }
 .say { display: flex; align-items: center; gap: 6px; }
-.howto { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; width: 100%; text-align: left; }
-.howto li { display: flex; align-items: center; gap: 12px; background: #fff; border-radius: 14px; padding: 8px 12px; font-weight: 700; font-size: 15px; }
+.howto { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; }
+.howto li { display: flex; flex-direction: column; align-items: center; gap: 6px; background: #fff; border-radius: 14px; padding: 8px 6px; font-weight: 700; font-size: 13px; line-height: 1.2; }
+.howto .dots { height: 40px; align-items: center; }
 .howto .chip { width: 40px; height: 40px; min-width: 40px; }
 .howto .dots { display: flex; gap: 5px; width: 40px; justify-content: center; }
 .howto .dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--berry); }
@@ -297,6 +299,16 @@ button:focus-visible { outline: 3px solid var(--ice); outline-offset: 2px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
+/* Story on the cards */
+.card .lore { margin: 2px 0 10px; font-size: 15px; line-height: 1.45; font-style: italic; color: var(--ink); opacity: .85; border-radius: 12px; padding: 4px 8px; transition: background .2s; }
+.card .speech { position: relative; margin: 4px 0 12px; background: #fff; border-radius: 16px; padding: 10px 14px; font-size: 15px; line-height: 1.45; text-align: left; box-shadow: 0 3px 0 rgba(59,42,74,.1); transition: box-shadow .2s; }
+.card .speech b { display: block; font-size: 12px; color: var(--berry); letter-spacing: .03em; text-transform: uppercase; margin-bottom: 2px; }
+.card .speech::before { content: ''; position: absolute; top: -8px; left: 50%; margin-left: -8px; border: 8px solid transparent; border-top: 0; border-bottom-color: #fff; }
+.card .speaking { box-shadow: 0 0 0 3px var(--berry), 0 3px 0 rgba(59,42,74,.1); }
+.card .lore.speaking { background: rgba(255,93,143,.1); box-shadow: none; }
+.card .mission { background: rgba(255,93,143,.08); border-radius: 16px; padding: 8px 12px 6px; margin-bottom: 10px; }
+.card .mission .tag { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: var(--berry); }
+.card .mission .task { margin: 2px 0 4px; }
 /* Story captions while a voice line plays */
 #caption { position: fixed; z-index: 60; left: 50%; top: max(12px, env(safe-area-inset-top)); transform: translateX(-50%); width: min(560px, calc(100vw - 24px));
   display: flex; gap: 10px; align-items: center; background: rgba(255,247,236,.96); border-radius: 18px; padding: 8px 12px; box-shadow: 0 6px 18px rgba(59,42,74,.22); animation: drop .3s ease; }
@@ -468,8 +480,17 @@ const portraitHtml = (who, cls = 'portrait') => art.portraits[who]
    Missing clips are skipped quietly, so the game works without them.
    ===================================================================== */
 const voice = new Audio(); voice.preload = 'auto';
-let lines = {}, narrQueue = [], narrToken = 0;
-fetch('art/narration.json').then(r => r.json()).then(j => { for (const l of j.lines) lines[l.id] = l; }).catch(() => {});
+let lines = {}, speakers = {}, narrQueue = [], narrToken = 0;
+// fetch first; XHR as a fallback for when the game is opened straight from disk.
+const linesReady = fetch('art/narration.json').then(r => r.json()).catch(() => new Promise(res => {
+  try { const x = new XMLHttpRequest(); x.open('GET', 'art/narration.json'); x.onload = () => { try { res(JSON.parse(x.responseText)); } catch (e) { res(null); } }; x.onerror = () => res(null); x.send(); } catch (e) { res(null); }
+})).then(j => { if (!j) return; for (const l of j.lines) lines[l.id] = l; for (const [k, v] of Object.entries(j.voices || {})) speakers[k] = v.name; });
+const say = id => lines[id]?.text || '';
+const speechHtml = id => {
+  const l = lines[id]; if (!l) return '';
+  if (l.voice === 'narrator') return `<p class="lore" data-line="${id}">${esc(l.text)}</p>`;
+  return `<div class="speech" data-line="${id}"><b>${esc(speakers[l.voice] || '')}</b>${esc(l.text)}</div>`;
+};
 const VOICE_WHO = { vanilla: 'vanilla', gnome: 'gnome', bat: 'bat', yeti: 'yeti', frostbyte: 'frostbyte', narrator: null };
 function narrate(ids) {
   stopNarration();
@@ -489,11 +510,15 @@ function narrate(ids) {
 function stopNarration() { narrToken++; narrQueue = []; voice.onended = voice.onerror = null; try { voice.pause(); } catch (e) {} hideCaption(); }
 function showCaption(id) {
   const l = lines[id]; hideCaption(); if (!l) return;
+  // When a card is showing the line already, just light it up instead of captioning it twice.
+  const onCard = overlay.querySelector(`[data-line="${id}"]`);
+  overlay.querySelectorAll('.speaking').forEach(e => e.classList.remove('speaking'));
+  if (onCard) { onCard.classList.add('speaking'); return; }
   const who = VOICE_WHO[l.voice];
   document.body.insertAdjacentHTML('beforeend', `<div id="caption" role="status">${who ? portraitHtml(who, 'capface') : ''}<p>${esc(l.text)}</p><button aria-label="Stop the story">✕</button></div>`);
   $('#caption button').onclick = stopNarration;
 }
-function hideCaption() { document.getElementById('caption')?.remove(); }
+function hideCaption() { document.getElementById('caption')?.remove(); overlay.querySelectorAll('.speaking').forEach(e => e.classList.remove('speaking')); }
 const introLines = L => L.id === 'spire' ? ['intro-spire', 'intro-spire-tip'] : ['intro-' + L.id];
 
 /* =====================================================================
@@ -1118,13 +1143,22 @@ renderer.domElement.addEventListener('click', ev => {
   if (l >= 0 && isOpen(l)) { sfx.tap(); goLevel(l); }
 });
 function placePins() {
+  // Keep labels below the title so nothing hides behind it on short screens.
+  const lg = stage.querySelector('.logo'), sr = stage.getBoundingClientRect();
+  const floor = lg ? lg.getBoundingClientRect().bottom - sr.top + 8 : 0;
   document.querySelectorAll('.pin').forEach(p => {
     const i = +p.dataset.level, [x, z] = SPOTS[i];
     const v = new THREE.Vector3(x, [2.6, 2.2, 2.0, 3.2, 4.4][i], z).applyMatrix4(world3d.children[0]?.matrixWorld || new THREE.Matrix4()).project(camera);
     const half = p.offsetWidth * .54 + 10;
     p.style.left = Math.min(stage.clientWidth - half, Math.max(half, (v.x + 1) / 2 * stage.clientWidth)) + 'px';
-    p.style.top = ((1 - v.y) / 2 * stage.clientHeight) + 'px';
+    p.style.top = Math.max(floor + p.offsetHeight, (1 - v.y) / 2 * stage.clientHeight) + 'px';
   });
+  // Nudge apart any labels that overlap.
+  const pins = [...document.querySelectorAll('.pin')].sort((a, b) => parseFloat(a.style.top) - parseFloat(b.style.top));
+  for (let i = 0; i < pins.length; i++) for (let j = 0; j < i; j++) {
+    const a = pins[j], b = pins[i], ax = parseFloat(a.style.left), bx = parseFloat(b.style.left), ay = parseFloat(a.style.top), by = parseFloat(b.style.top);
+    if (Math.abs(ax - bx) < (a.offsetWidth + b.offsetWidth) / 2 + 4 && by - ay < b.offsetHeight + 4) b.style.top = (ay + b.offsetHeight + 6) + 'px';
+  }
 }
 
 /* =====================================================================
@@ -1155,6 +1189,7 @@ function showMap() {
   $('#mute').onclick = toggleMute;
   resize(); buildMap(); resize();
   requestAnimationFrame(placePins);
+  stage.querySelector('.logoimg')?.addEventListener('load', placePins);
 }
 const logoHtml = () => IMG.logo ? `<img class="logoimg" src="${IMG.logo}" alt="Ice Cream Code: The Frozen Kingdom">` : '<h1>Ice Cream Code</h1><div>The Frozen Kingdom</div>';
 function toggleMute() {
@@ -1219,30 +1254,30 @@ function toast(icon, text, ms = 3200) {
 function card(html, actions = {}) {
   overlay.innerHTML = `<div class="scrim"><div class="card" role="dialog" aria-modal="true">${html}</div></div>`;
   overlay.querySelectorAll('[data-act]').forEach(b => b.onclick = () => { sfx.tap(); actions[b.dataset.act](); });
-  const p = overlay.querySelector('.go'); if (p) p.focus();
+  const p = overlay.querySelector('.go'); if (p) p.focus({ preventScroll: true });
 }
 const closeCard = () => { overlay.innerHTML = ''; };
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && overlay.innerHTML) closeCard(); });
 
 function showIntro() {
   const L = LEVELS[li];
-  const budget = L.spellLimit ? `${L.limit} blocks + ${L.spellLimit} in the Thaw spell` : `${L.limit} blocks`;
   const how = li === 0 ? `
     <ol class="howto">
-      <li><span class="chip k-act">${ICON.up}</span>Tap blocks to plan the walk</li>
-      <li><span class="dots"><i></i><i></i><i></i></span>The dotted path shows where you'll go</li>
-      <li><span class="mini-play">${ICON.play}</span>Press play to cast it</li>
+      <li><span class="chip k-act">${ICON.up}</span>Tap blocks</li>
+      <li><span class="dots"><i></i><i></i><i></i></span>See your path</li>
+      <li><span class="mini-play">${ICON.play}</span>Press play</li>
     </ol>` : '';
   card(`
     ${portraitHtml(L.who, 'bigportrait')}
     <h2>${esc(L.name)}</h2>
-    <p class="task">${esc(L.task)}</p>
-    <div class="goalrow">${goalItemsHtml(L.goalIcons(freshWorld(), 0))}</div>
+    ${speechHtml('place-' + L.id)}
+    ${speechHtml('intro-' + L.id)}
+    <div class="mission"><span class="tag">Your mission</span><p class="task">${esc(L.task)}</p>
+    <div class="goalrow">${goalItemsHtml(L.goalIcons(freshWorld(), 0))}</div></div>
     ${how}
     <div class="learn">You'll learn <b>${esc(L.concept)}</b> <code>${esc(L.code)}</code></div>
-    <div class="say">${ic('ui-blocks')} Up to ${budget}</div>
     <button class="go" data-act="go">${ICON.play}<span>Let's go</span></button>`, { go: closeCard });
-  narrate(introLines(L));
+  narrate(['place-' + L.id, ...introLines(L)]);
 }
 
 /* =====================================================================
@@ -1435,6 +1470,7 @@ function win() {
   card(`
     ${portraitHtml(L.who, 'bigportrait')}
     <h2>${esc(L.win)}</h2>
+    ${speechHtml('win-' + L.id)}
     <div class="stars" aria-label="Three stars">${ic('ui-star', 'ic big')}${ic('ui-star', 'ic big')}${ic('ui-star', 'ic big')}</div>
     <div class="learn">You just used <b>${esc(L.concept)}</b> <code>${esc(L.code)}</code></div>
     <div class="row">
@@ -1447,7 +1483,8 @@ function showVictory() {
   card(`
     ${art.victory ? `<div class="wide" style="background-image:url('${art.victory}')"></div>` : portraitHtml('apprentice', 'bigportrait')}
     <h2>Confectionaria thaws!</h2>
-    <p class="task">You beat Frostbyte with real code. Here's everything you used:</p>
+    ${speechHtml('victory-frostbyte')}
+    ${lines.victory ? speechHtml('victory') : '<p class="task">You beat Frostbyte with real code. Here\'s everything you used:</p>'}
     <div class="recap"><code>sequence</code><code>let</code><code>for</code><code>if / else</code><code>function</code></div>
     <button class="go" data-act="map">${ic('ui-map')}<span>Back to the kingdom</span></button>`, { map: () => { closeCard(); fadeTo(showMap); } });
   narrate(['victory-frostbyte', 'victory']);
@@ -1460,13 +1497,13 @@ function showPrologue() {
   card(`
     ${art.title ? `<div class="wide" style="background-image:url('${art.title}')"></div>` : ''}
     <h2>Confectionaria is frozen</h2>
-    <p class="task">The sorcerer Frostbyte froze every scoop in the kingdom. Code is the only magic that can thaw it.</p>
+    ${lines.prologue ? speechHtml('prologue') : '<p class="task">The sorcerer Frostbyte froze every scoop in the kingdom. Code is the only magic that can thaw it.</p>'}
     <button class="go" data-act="go">${ICON.play}<span>Start at the Academy</span></button>`, { go: () => { stopNarration(); closeCard(); goLevel(0); } });
   narrate(['prologue']);
 }
 async function start() {
   requestAnimationFrame(loop);
-  await loadArt();
+  await Promise.all([loadArt(), linesReady]);
   showMap();
   if (art.title) {
     const s = $('#splash');
