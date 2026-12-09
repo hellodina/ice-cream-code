@@ -357,6 +357,19 @@ button:focus-visible { outline: 3px solid var(--ice); outline-offset: 2px; }
 @keyframes newwiggle { 0%, 80%, 100% { transform: rotate(0); } 85% { transform: rotate(-6deg); } 90% { transform: rotate(6deg); } 95% { transform: rotate(-3deg); } }
 .chip.pal.fresh::after { content: 'New'; position: absolute; top: -9px; right: -6px; background: var(--cone, #f6b73c); color: var(--ink); font-size: 11px; font-weight: 800; border-radius: 999px; padding: 1px 7px; box-shadow: 0 2px 0 rgba(59,42,74,.2); }
 .chip.pal.fresh { box-shadow: 0 0 0 3px var(--cone, #f6b73c), 0 3px 0 rgba(59,42,74,.16); }
+/* Quest strip */
+.quest { display: flex; align-items: center; background: rgba(255,247,236,.94); border-radius: 22px; padding: 10px 14px; box-shadow: 0 5px 0 rgba(59,42,74,.15);
+  opacity: 0; transform: translateY(10px); transition: opacity .3s, transform .3s; }
+.quest.show { opacity: 1; transform: none; }
+.qstop { display: flex; flex-direction: column; align-items: center; gap: 2px; opacity: .4; filter: grayscale(.7); transition: opacity .25s, filter .25s, transform .25s; position: relative; }
+.qstop .ic { width: 44px; height: 44px; font-size: 32px; }
+.qstop b { font-size: 12px; color: var(--ink); }
+.qstop.done { opacity: .75; filter: none; }
+.qstop.done::after { content: '★'; position: absolute; top: -6px; right: -4px; color: var(--cone); font-size: 16px; text-shadow: 0 1px 0 #fff; }
+.qstop.lit { opacity: 1; filter: none; transform: scale(1.18); }
+.qstop.lit b { color: var(--berry-deep); }
+.qline { width: 22px; height: 0; border-top: 3px dotted rgba(59,42,74,.25); margin: 0 4px 16px; }
+@media (max-width: 560px) { .quest { padding: 8px 8px; } .qstop .ic { width: 34px; height: 34px; } .qline { width: 10px; margin: 0 2px 16px; } .qstop b { font-size: 11px; } }
 /* Win moment */
 .winscene { justify-content: center; cursor: default; background: radial-gradient(circle at 50% 40%, rgba(255,247,236,.55), rgba(59,42,74,.45)); }
 .winstars { display: flex; gap: 14px; }
@@ -619,13 +632,19 @@ function showCaption(id) {
 function hideCaption() { document.getElementById('caption')?.remove(); overlay.querySelectorAll('.speaking').forEach(e => e.classList.remove('speaking')); }
 
 /* Story scenes: one short beat per tap, character on stage, text typed out, voice if there is one. */
+// The quest at a glance: each stop and what it gives you toward the antidote.
+const QUEST = [['academy', 'ui-code', 'Spells'], ['forest', 'item-berry', 'Berries'], ['caves', 'item-mint', 'Mint'], ['peaks', 'item-flag', 'Peaks'], ['spire', 'item-scoop', 'Thaw']];
+const questHtml = (lit = []) => `<div class="quest" aria-label="Your quest">${QUEST.map(([id, icon, label], i) =>
+  `${i ? '<i class="qline"></i>' : ''}<span class="qstop ${lit.includes(id) ? 'lit' : ''} ${done.has(id) ? 'done' : ''}" data-q="${id}">${ic(icon)}<b>${label}</b></span>`).join('')}</div>`;
 function playScene(id, opts, after) {
   const ids = (scenes[id] || []).filter(x => lines[x]);
   if (!ids.length) return after();
-  const { bg, title } = opts || {};
+  const { bg, title, current } = opts || {};
+  const withQuest = current || ids.some(x => lines[x].quest);
   overlay.innerHTML = `<div class="scene ${bg ? 'has-bg' : ''}" role="dialog" aria-label="${esc(title || 'Story')}" ${bg ? `style="--scene-bg:url('${bg}')"` : ''}>
     ${title ? `<div class="scene-title">${esc(title)}</div>` : ''}
     <button class="scene-skip">Skip</button>
+    ${withQuest ? questHtml(current ? [current] : []) : ''}
     <div class="scene-stage" aria-live="polite"></div>
     <div class="scene-dots">${ids.map(() => '<i></i>').join('')}</div></div>`;
   const root = overlay.querySelector('.scene'), box = root.querySelector('.scene-stage');
@@ -635,6 +654,9 @@ function playScene(id, opts, after) {
     k++; if (k >= ids.length) return finish();
     const l = lines[ids[k]], who = VOICE_WHO[l.voice], mine = k;
     root.querySelectorAll('.scene-dots i').forEach((d, i) => d.classList.toggle('on', i <= k));
+    const lit = l.quest || (current ? [current] : []);
+    root.querySelectorAll('.qstop').forEach(q => q.classList.toggle('lit', lit.includes(q.dataset.q)));
+    root.querySelector('.quest')?.classList.toggle('show', !!(l.quest || current));
     box.innerHTML = who
       ? `<div class="beat talk" data-line="${ids[k]}">${portraitHtml(who, 'scene-face')}<div class="bubble"><b>${esc(speakers[l.voice] || '')}</b><p></p><span class="more" aria-hidden="true">▶</span></div></div>`
       : `<div class="beat narr" data-line="${ids[k]}"><p></p><span class="more" aria-hidden="true">▶</span></div>`;
@@ -1315,7 +1337,7 @@ function showMap() {
   const nx = nextLevel();
   hudHtml(`
     <div class="logo">${logoHtml()}<p class="tagline">${nx < 0 ? 'Kingdom saved! Replay any place' : nx === 0 ? 'Start at the Ice Cream Academy' : 'Next stop: ' + esc(LEVELS[nx].name)}</p></div>
-    <div class="hud tr"><button class="round ${muted ? 'off' : ''}" id="mute" aria-label="Sound on or off">${ic(muted ? 'ui-sound-off' : 'ui-sound-on')}</button></div>
+    <div class="hud tr"><button class="round" id="story" aria-label="Hear the story" title="The story">${ic('ui-story')}</button><button class="round ${muted ? 'off' : ''}" id="mute" aria-label="Sound on or off">${ic(muted ? 'ui-sound-off' : 'ui-sound-on')}</button></div>
     ${LEVELS.map((L, i) => isOpen(i)
       ? `<button class="pin${i === nx ? ' next' : ''}" data-level="${i}"><span class="n">${i + 1}</span>${esc(L.name)}${done.has(L.id) ? ic('ui-star', 'ic star') : ''}${i === nx ? '<span class="go-tag">Play</span>' : ''}</button>`
       : `<button class="pin locked" data-level="${i}" aria-label="${esc(L.name)}, locked. Finish ${esc(LEVELS[i - 1].name)} first."><span class="n">${ic('ui-lock')}</span>${esc(L.name)}</button>`).join('')}`);
@@ -1324,6 +1346,7 @@ function showMap() {
     if (!isOpen(i)) { toast('ui-lock', `Finish ${LEVELS[i - 1].name} first to open this place.`, 3000); return; }
     sfx.tap(); goLevel(i);
   });
+  $('#story').onclick = () => { sfx.tap(); playScene('prologue', { bg: art.title }, closeCard); };
   $('#mute').onclick = toggleMute;
   resize(); buildMap(); resize();
   requestAnimationFrame(placePins);
@@ -1359,7 +1382,7 @@ function openLevel(i, intro) {
   $('#home').onclick = () => { stopFlag = true; stopNarration(); sfx.tap(); fadeTo(showMap); };
   $('#mute').onclick = toggleMute;
   $('#hint').onclick = () => toast('ui-hint', L.hint, 7000);
-  $('#story').onclick = () => { if (running) return; sfx.tap(); playScene(L.id, { title: L.name }, closeCard); };
+  $('#story').onclick = () => { if (running) return; sfx.tap(); playScene(L.id, { title: L.name, current: L.id }, closeCard); };
   $('#codeBtn').onclick = toggleCode;
   tray.hidden = false;
   renderTray();
@@ -1411,7 +1434,7 @@ function showIntro() {
       <li><span class="dots"><i></i><i></i><i></i></span>See your path</li>
       <li><span class="mini-play">${ICON.play}</span>Press play</li>
     </ol>` : '';
-  playScene(L.id, { title: L.name }, () => card(`
+  playScene(L.id, { title: L.name, current: L.id }, () => card(`
     <div class="stamp">Mission</div>
     <div class="goalrow big">${goalItemsHtml(L.goalIcons(freshWorld(), 0))}</div>
     <p class="task">${esc(L.task)}</p>
@@ -1635,7 +1658,8 @@ function showVictory() {
    Start
    ===================================================================== */
 function showPrologue() {
-  playScene('prologue', { bg: art.title }, () => { closeCard(); goLevel(0); });
+  // New players go straight to the Academy; returning players land on the map.
+  playScene('prologue', { bg: art.title }, () => { closeCard(); if (!done.size) goLevel(0); });
 }
 async function start() {
   requestAnimationFrame(loop);
@@ -1646,7 +1670,7 @@ async function start() {
     s.style.backgroundImage = `url("${art.title}")`;
     s.innerHTML = `<div class="logo">${logoHtml()}</div><button class="go big" id="go">${ICON.play}<span>Play</span></button>`;
     s.hidden = false;
-    $('#go').onclick = () => { sfx.win(); s.hidden = true; if (!done.size) showPrologue(); };
+    $('#go').onclick = () => { sfx.win(); s.hidden = true; showPrologue(); };
   }
 }
 start();

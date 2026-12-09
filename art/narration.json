@@ -53,12 +53,48 @@
     {
       "id": "prologue-3",
       "voice": "narrator",
-      "text": "Only one magic can thaw it: code. Ready, apprentice?"
+      "text": "To thaw it, you'll need an antidote, and a little magic called code.",
+      "quest": [
+        "academy",
+        "forest",
+        "caves",
+        "peaks",
+        "spire"
+      ]
+    },
+    {
+      "id": "prologue-4",
+      "voice": "narrator",
+      "text": "Learn your first spells at the Academy.",
+      "quest": [
+        "academy"
+      ]
+    },
+    {
+      "id": "prologue-5",
+      "voice": "narrator",
+      "text": "Gather berries in the forest and mint in the caves.",
+      "quest": [
+        "forest",
+        "caves"
+      ]
+    },
+    {
+      "id": "prologue-6",
+      "voice": "narrator",
+      "text": "Cross the peaks. Then thaw Frostbyte's Spire.",
+      "quest": [
+        "peaks",
+        "spire"
+      ]
     },
     {
       "id": "academy-1",
       "voice": "narrator",
-      "text": "The last warm spot in the whole kingdom."
+      "text": "Every apprentice starts here. Time for your first spell.",
+      "quest": [
+        "academy"
+      ]
     },
     {
       "id": "academy-2",
@@ -78,7 +114,10 @@
     {
       "id": "forest-1",
       "voice": "narrator",
-      "text": "Berries, crystals, and very strict gnomes."
+      "text": "The antidote needs berries and sugar crystals. They grow right here.",
+      "quest": [
+        "forest"
+      ]
     },
     {
       "id": "forest-2",
@@ -98,7 +137,10 @@
     {
       "id": "caves-1",
       "voice": "narrator",
-      "text": "Dark, twisty, and full of wild mint."
+      "text": "Next ingredient: mint. The best of it grows on these ledges.",
+      "quest": [
+        "caves"
+      ]
     },
     {
       "id": "caves-2",
@@ -118,7 +160,10 @@
     {
       "id": "peaks-1",
       "voice": "narrator",
-      "text": "Up here, Frostbyte's ice never sits still."
+      "text": "The only road to the Spire runs over these peaks.",
+      "quest": [
+        "peaks"
+      ]
     },
     {
       "id": "peaks-2",
@@ -138,7 +183,10 @@
     {
       "id": "spire-1",
       "voice": "narrator",
-      "text": "This is where the spell began."
+      "text": "The antidote is ready. Now thaw the kingdom.",
+      "quest": [
+        "spire"
+      ]
     },
     {
       "id": "spire-2",
@@ -165,7 +213,10 @@
     "prologue": [
       "prologue-1",
       "prologue-2",
-      "prologue-3"
+      "prologue-3",
+      "prologue-4",
+      "prologue-5",
+      "prologue-6"
     ],
     "academy": [
       "academy-1",
